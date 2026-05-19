@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Guru - Rekap Absensi 10-C</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .admin-container { padding: 20px; color: white; min-height: 80vh; }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .panel-header h2 { margin: 0; }
+        
+        .action-buttons { display: flex; gap: 10px; }
+        .btn-action { border: none; padding: 10px 18px; font-size: 0.9rem; font-weight: bold; border-radius: 5px; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 8px; color: white; }
+        .btn-action:hover { transform: scale(1.05); }
+        .btn-reset { background-color: #e67e22; }
+        .btn-reset:hover { background-color: #d35400; }
+        .btn-logout { background-color: #e74c3c; }
+        .btn-logout:hover { background-color: #c0392b; }
+
+        /* Style Baru: Filter Kelas Buttons */
+        .filter-container { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+        .btn-filter { background-color: #34495e; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .btn-filter:hover { background-color: #2c3e50; }
+        .btn-filter.active { background-color: #169b8b; box-shadow: 0 0 8px rgba(22, 155, 139, 0.5); }
+
+        .table-wrapper { background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        table { width: 100%; border-collapse: collapse; color: #333; }
+        th, td { padding: 15px; border-bottom: 1px solid #eee; text-align: left; }
+        th { background-color: #169b8b; color: white; font-weight: 600; }
+        tr:hover { background-color: #f9f9f9; }
+        .no-data { text-align: center; padding: 20px; color: #666; }
+        
+        .status-badge { padding: 6px 12px; border-radius: 4px; font-size: 0.85rem; font-weight: bold; color: white; display: inline-block; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <img src="logo absen.png" alt="Logo Absen" style="width: 60px; height: 60px; object-fit: contain; margin: 0;">
+
+            <div class="header-text">
+                <h1>Panel Guru - Monitoring Absensi</h1>
+                <p>Data Kehadiran Real-Time Khusus Kelas 10-C</p>
+            </div>
+        </div>
+    </header>
+
+    <div class="admin-container">
+        <div class="panel-header">
+            <h2>Daftar Kehadiran Siswa</h2>
+            <div class="action-buttons">
+                <button class="btn-action btn-reset" onclick="resetAbsensi()">
+                    <i class="fa-solid fa-trash-can"></i> Kosongkan Absen (Reset)
+                </button>
+                <button class="btn-action btn-logout" onclick="logoutGuru()">
+                    <i class="fa-solid fa-right-from-bracket"></i> Keluar (Logout)
+                </button>
+            </div>
+        </div>
+        
+        <div class="filter-container">
+            <button class="btn-filter active">Kelas 10-C</button>
+        </div>
+        
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Nama Siswa</th>
+                        <th>Kelas</th>
+                        <th>Waktu Absen</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="tabel-absen">
+                    <tr>
+                        <td colspan="5" class="no-data">Menunggu data masuk...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCkzSwLWbTGXnISnk7F3R8ThbSLTIksDgw",
+            authDomain: "absensi-sekolahan.firebaseapp.com",
+            databaseURL: "https://absensi-sekolahan-default-rtdb.asia-southeast1.firebasedatabase.app", 
+            projectId: "absensi-sekolahan",
+            storageBucket: "absensi-sekolahan.firebasestorage.app",
+            messagingSenderId: "332036138944",
+            appId: "1:332036138944:web:5a9016e6e007cfe9038a25"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        const tabelBody = document.getElementById('tabel-absen');
+        
+        let dataAbsenMentah = []; 
+        let kelasAktif = "10-C"; // Dikunci hanya membaca data kelas 10-C
+
+        // Mengambil data secara Real-time
+        database.ref('absensi/').on('value', (snapshot) => {
+            dataAbsenMentah = []; 
+            
+            if (snapshot.exists()) {
+                snapshot.forEach((childSnapshot) => {
+                    dataAbsenMentah.push(childSnapshot.val());
+                });
+            }
+            renderTabel();
+        });
+
+        // FUNGSI UNTUK MERENDER ISI TABEL DENGAN FILTER KELAS 10-C
+        function renderTabel() {
+            tabelBody.innerHTML = '';
+            let nomor = 1;
+            let adaData = false;
+
+            dataAbsenMentah.forEach((data) => {
+                if (data.kelas === kelasAktif) {
+                    adaData = true;
+                    let warnaBackground = "";
+                    if (data.status === "HADIR") warnaBackground = "#27ae60";
+                    else if (data.status === "IZIN") warnaBackground = "#f1c40f";
+                    else if (data.status === "SAKIT") warnaBackground = "#e67e22";
+                    else if (data.status === "ALFA") warnaBackground = "#e74c3c";
+                    else warnaBackground = "#7f8c8d";
+                    
+                    const baris = `
+                        <tr>
+                            <td>${nomor++}</td>
+                            <td><strong>${data.nama}</strong></td>
+                            <td><span style="color:#169b8b; font-weight:bold;">${data.kelas || '-'}</span></td>
+                            <td>${data.waktu}</td>
+                            <td>
+                                <span class="status-badge" style="background-color: ${warnaBackground};">
+                                    ${data.status}
+                                </span>
+                            </td>
+                        </tr>
+                    `;
+                    tabelBody.innerHTML += baris;
+                }
+            });
+
+            if (!adaData) {
+                tabelBody.innerHTML = `<tr><td colspan="5" class="no-data">Belum ada siswa dari Kelas ${kelasAktif} yang absen.</td></tr>`;
+            }
+        }
+
+        // FUNGSI RESET ABSENSI KHUSUS KELAS 10-C (ANTI-HAPUS KELAS LAIN)
+        function resetAbsensi() {
+            const yakin = confirm("Apakah Anda yakin ingin menghapus SEMUA data absensi Kelas 10-C?");
+            if (yakin) {
+                // Hanya mencari dan menghapus data yang memiliki kriteria kelas '10-C'
+                database.ref('absensi').orderByChild('kelas').equalTo('10-C').once('value', function(snapshot) {
+                    if (snapshot.exists()) {
+                        snapshot.forEach(function(childSnapshot) {
+                            childSnapshot.ref.remove();
+                        });
+                        alert("Data absensi Kelas 10-C berhasil dikosongkan!");
+                    } else {
+                        alert("Tidak ada data absensi Kelas 10-C yang bisa dihapus.");
+                    }
+                }).catch((error) => {
+                    alert("Gagal menghapus data: " + error.message);
+                });
+            }
+        }
+
+        function logoutGuru() {
+            const yakin = confirm("Apakah Anda yakin ingin keluar?");
+            if (yakin) window.location.href = 'login-guru.html';
+        }
+    </script>
+</body>
+</html>

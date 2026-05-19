@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Guru</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+
+    <header class="header" style="padding: 15px 20px;">
+        <div class="header-content" style="display: flex; align-items: center; gap: 15px;">
+            <img src="logo absen.png" alt="Logo" style="width: 60px; height: 60px; object-fit: contain;">
+            <div class="header-text">
+                <h1 style="font-size: 1.6rem; margin: 0; color: white; font-weight: bold;">Panel Login Guru</h1>
+                <p style="font-size: 0.9rem; margin: 3px 0 0 0; color: rgba(255,255,255,0.8);">Absensi Berbasis Online</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="login-box">
+            <h3>Silakan Masuk Akun Guru</h3>
+            
+            <form id="loginFormGuru">
+                <div class="input-group">
+                    <input type="text" id="usernameGuru" placeholder="Masukkan Username Guru" required>
+                    <i class="fa-solid fa-user-tie"></i>
+                </div>
+
+                <div class="input-group">
+                    <input type="password" id="passwordGuru" placeholder="Masukkan Password" required>
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+
+                <button type="submit" class="btn-login" style="margin-top:20px; width:100%">Masuk ke Dashboard</button>
+            </form>
+        </div>
+    </main>
+
+    <footer class="main-footer">
+         © 2026 <a href="#">Absensi Online Sekolahan</a>
+    </footer>
+
+    <script>
+        document.getElementById('loginFormGuru').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const user = document.getElementById('usernameGuru').value;
+            const pass = document.getElementById('passwordGuru').value;
+
+            // SILAKAN ATUR USERNAME & PASSWORD GURU DI SINI
+            if (user === "maghfuroh" && pass === "171266") {
+        window.location.href = 'guru-10a.html'; // Wali Kelas A masuk ke rekap A
+    }
+    else if (user === "imamuddin" && pass === "230671") {
+        window.location.href = 'guru-10b.html'; // Wali Kelas B masuk ke rekap B
+    } 
+    else if (user === "jundan" && pass === "300804") {
+        window.location.href = 'guru-10c.html'; // Wali Kelas C masuk ke rekap C
+    } 
+    else {
+        alert("Username atau Password Guru salah!");
+    }
+});
+    </script>
+</body>
+</html>
